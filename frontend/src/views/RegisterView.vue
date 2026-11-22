@@ -19,6 +19,7 @@
 
 <script>
 import api from "@/api"
+import { apiErrorMessage } from "@/apiErrors"
 export default {
   data() {
     return {
@@ -38,23 +39,12 @@ export default {
           sessionStorage.setItem("username", data.username);
 
           alert("Rejestracja zakończona pomyślnie!");
-          this.$router.push("/");
+          this.$router.push("/tutorial");
 
         })
         .catch(error => {
           if (error.response && error.response.status === 400) {
-            const data = error.response.data;
-
-            // Obsługa znanych błędów walidacyjnych
-            if (data.username ) {
-              alert(data.username[0]);
-            } else if (data.email) {
-              alert(data.email[0]);
-            } else if (data.password) {
-              alert(data.password[0]);
-            } else {
-              alert("Nieprawidłowe dane rejestracyjne.");
-            }
+            alert(apiErrorMessage(error, "Nieprawidłowe dane rejestracyjne."));
           } else {
             alert("Błąd połączenia z serwerem.");
             console.error(error);

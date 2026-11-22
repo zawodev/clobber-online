@@ -1,9 +1,9 @@
 <template>
     <div class="clobber-room-container">
         <div class="clobber-room">
-            <h2>Room code: {{ code }}</h2>
+            <h2>Kod pokoju: {{ code }}</h2>
             <div v-if="status === 'waiting'" class="waiting">
-                Waiting for second player...
+                Czekamy na drugiego gracza…
             </div>
             <div v-else class="board" :style="{
                 gridTemplateColumns: `repeat(${cols}, ${tileSize}px)`,
@@ -22,20 +22,20 @@
                 </div>
             </div>
             <div class="info-bar" v-if="status !== 'waiting'">
-                <span>Current Player:</span>
+                <span>Ruch:</span>
                 <span class="current-player-circle" :class="current"></span>
-                <span>Your colour:</span>
+                <span>Twój kolor:</span>
                 <span class="current-player-circle" :class="myColor"></span>
                 <template v-if="status === 'finished'">
-                    <span class="winner">🎉 {{ winner || 'Clobber-bot' }} won!</span>
+                    <span class="winner">🎉 Wygrywa {{ winner || 'Clobber-bot' }}!</span>
                 </template>
             </div>
-            <button @click="leaveRoom" class="leave-button">Leave room</button>
+            <button @click="leaveRoom" class="leave-button">Opuść pokój</button>
         </div>
 
         <!-- CHAT PANE -->
         <div class="chat-pane">
-            <h3>Send a message to your opponent.</h3>
+            <h3>Czat z przeciwnikiem</h3>
             <div class="messages">
                 <div v-for="(msg, i) in chatMessages" :key="i"
                     :class="['message', msg.user === myUsername ? 'mine' : 'theirs']">
@@ -55,6 +55,7 @@
 
 <script>
 import api from '@/api'
+import { apiErrorMessage } from '@/apiErrors'
 export default {
     name: 'RoomView',
     data() {
@@ -222,8 +223,7 @@ export default {
 
             } catch (err) {
                 console.error('Leave room error:', err.response?.data || err.message);
-                const msg = err.response?.data?.detail || 'Nie udało się opuścić pokoju.';
-                alert(msg);
+                alert(apiErrorMessage(err, 'Nie udało się opuścić pokoju.'));
             }
         }
     },

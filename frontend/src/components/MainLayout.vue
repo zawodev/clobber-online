@@ -3,12 +3,13 @@
     <header>
       <nav>
         <router-link :to="bttns ? '/home' : '/'"><img class="logo" src="@/assets/logo.png" /></router-link>
-        <p v-if="bttns">Logged in {{ username }}</p>
+        <p v-if="bttns">Zalogowano jako {{ username }}</p>
         <div class="nav-links" v-if="bttns" v-auto-animate>
-          <router-link to="/home" class="link">Home</router-link>
-          <router-link to="/friends" class="link">Friends</router-link>
-          <router-link to="/challenge" class="link">Challenges</router-link>
-          <router-link :to="`/profile/${username}`" class="link">Profile</router-link>
+          <router-link to="/home" class="link">Graj</router-link>
+          <router-link to="/friends" class="link">Znajomi</router-link>
+          <router-link to="/challenge" class="link">Wyzwania</router-link>
+          <router-link to="/tutorial" class="link">Samouczek</router-link>
+          <router-link :to="`/profile/${username}`" class="link">Profil</router-link>
         </div>
       </nav>
     </header>

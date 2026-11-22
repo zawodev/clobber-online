@@ -2,28 +2,28 @@
   <div class="profile-view">
     <div class="profile-header">
       <div class="avatar-wrapper" @click="onAvatarClick" :class="{ clickable: isOwn }">
-        <img :src="avatarSrc" alt="Avatar" class="avatar" />
+        <img :src="avatarSrc" alt="Awatar" class="avatar" />
         <input type="file" ref="fileInput" class="avatar-input" @change="uploadAvatar" accept="image/*" />
       </div>
       <h2 class="username">{{ profile.username }}</h2>
-      <button v-if="isOwn" @click="logout" class="logout-btn">Logout</button>
+      <button v-if="isOwn" @click="logout" class="logout-btn">Wyloguj</button>
     </div>
 
     <div class="profile-content">
       <div class="stats">
         <p><strong>ELO:</strong> {{ profile.elo }}</p>
-        <p><strong>Wins:</strong> {{ profile.wins }}</p>
-        <p><strong>Losses:</strong> {{ profile.losses }}</p>
-        <p><strong>Winrate:</strong> {{ profile.winrate }}</p>
+        <p><strong>Wygrane:</strong> {{ profile.wins }}</p>
+        <p><strong>Przegrane:</strong> {{ profile.losses }}</p>
+        <p><strong>Procent wygranych:</strong> {{ profile.winrate }}</p>
       </div>
 
       <div class="friends">
         <button v-if="!isOwn && !isFriend" @click="inviteFriend" class="invite-btn">
-          ➕ Send a friend invite!
+          ➕ Zaproś do znajomych
         </button>
-        <h3>Friends</h3>
+        <h3>Znajomi</h3>
         <div v-if="!profile.friends.length" class="no-friends">
-          This user doesn't have any friends yet
+          {{ isOwn ? 'Nie masz jeszcze znajomych' : 'Ten gracz nie ma jeszcze znajomych' }}
         </div>
         <div class="friends-list-wrapper" v-else>
           <ul>
@@ -38,25 +38,25 @@
       </div>
     </div>
 
-    <h3>Game History</h3>
+    <h3>Historia gier</h3>
     <div class="history-container" v-auto-animate>
       <div class="history-wrapper" v-auto-animate>
         <ul class="history-list" v-auto-animate>
           <li v-for="item in history" :key="item.id" class="history-item">
             <strong>{{ item.played_at.slice(0, 10) }}</strong><br />
-            Winner: {{ item.winner || 'Clobber-bot' }}<br />
-            Loser: {{ item.loser || 'Clobber-bot' }}
+            Zwycięzca: {{ item.winner || 'Clobber-bot' }}<br />
+            Przegrany: {{ item.loser || 'Clobber-bot' }}
           </li>
         </ul>
-        <div v-if="historyLoading" class="loading">Loading…</div>
+        <div v-if="historyLoading" class="loading">Ładowanie…</div>
       </div>
 
       <div class="history-controls">
         <button @click="loadPrevious" :disabled="!prevHistoryUrl || historyLoading">
-          ⬆ Prev
+          ⬆ Poprzednie
         </button>
         <button @click="loadNext" :disabled="!nextHistoryUrl || historyLoading">
-          ⬇ Next
+          ⬇ Następne
         </button>
       </div>
     </div>
@@ -67,6 +67,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '@/api'
+import { apiErrorMessage } from '@/apiErrors'
 
 const route = useRoute()
 const router = useRouter()
@@ -114,10 +115,10 @@ async function inviteFriend() {
     await api.post('/users/friend-request/send/', {
       to_username: usernameParam
     })
-    alert(`Sent invite to ${usernameParam}!`)
+    alert(`Wysłano zaproszenie do gracza ${usernameParam}.`)
   }
-  catch {
-    alert('Error sending friend invite.')
+  catch (err) {
+    alert(apiErrorMessage(err, 'Nie udało się wysłać zaproszenia.'))
   }
 }
 

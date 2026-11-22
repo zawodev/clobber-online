@@ -7,49 +7,49 @@
         placeholder="Wpisz kod pokoju…"
       />
       <button @click="joinByCode" class="join-btn">
-        Join room
+        Dołącz
       </button>
     </div>
-    <h2>Public rooms</h2>
 
     <!-- Create Room Panel -->
     <div class="create-panel">
-      <h3>Create Your room</h3>
+      <h3>Utwórz pokój</h3>
       <div class="field">
-        <label>Width: {{ form.width }}</label>
+        <label>Szerokość: {{ form.width }}</label>
         <input type="range" min="1" max="10" v-model.number="form.width" />
       </div>
       <div class="field">
-        <label>Height: {{ form.height }}</label>
+        <label>Wysokość: {{ form.height }}</label>
         <input type="range" min="1" max="10" v-model.number="form.height" />
       </div>
       <div class="field">
         <label>
           <input type="checkbox" v-model="form.is_public" />
-          Public
+          Publiczny
         </label>
       </div>
       <div class="field">
-        <label>Your colour:</label>
+        <label>Twój kolor:</label>
         <select v-model="form.creator_color">
-          <option value="white">White</option>
-          <option value="black">Black</option>
+          <option value="white">Białe</option>
+          <option value="black">Czarne</option>
         </select>
       </div>
       <button @click="createRoom" class="create-btn">
-        Create room
+        Utwórz
       </button>
     </div>
 
+    <h2>Publiczne pokoje</h2>
     <button @click="loadRooms" class="join-btn">
-      Refresh rooms
+      Odśwież listę
     </button>
 
-    <div v-if="loading" class="loading">Loading...</div>
+    <div v-if="loading" class="loading">Ładowanie…</div>
 
     <div v-else>
       <div v-if="rooms.length === 0" class="no-rooms">
-        No public rooms currently
+        Brak publicznych pokoi
       </div>
 
       <div v-else class="rooms-list">
@@ -59,14 +59,14 @@
           class="room-item"
         >
           <div class="info">
-            <p><strong>Code:</strong> {{ room.code }}</p>
-            <p><strong>Host:</strong> {{ room.host }}</p>
-            <p><strong>Players:</strong> {{ room.players.length }}</p>
-            <p><strong>Board size:</strong> {{ room.width }}×{{ room.height }}</p>
-            <p><strong>Open:</strong> {{ formatDate(room.created_at) }}</p>
+            <p><strong>Kod:</strong> {{ room.code }}</p>
+            <p><strong>Gospodarz:</strong> {{ room.host }}</p>
+            <p><strong>Gracze:</strong> {{ room.players.length }}</p>
+            <p><strong>Rozmiar planszy:</strong> {{ room.width }}×{{ room.height }}</p>
+            <p><strong>Utworzono:</strong> {{ formatDate(room.created_at) }}</p>
           </div>
           <button @click="joinRoom(room.code, room.creator_color)" class="join-btn">
-            Join
+            Dołącz
           </button>
         </div>
       </div>
@@ -77,6 +77,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import api from '@/api';
+import { apiErrorMessage, rawApiError } from '@/apiErrors';
 import { useRouter } from 'vue-router';
 
 const rooms       = ref([]);
@@ -120,8 +121,7 @@ async function joinRoom(code, creator_color) {
     console.log(colorr)
     router.push({ name: 'RoomView', params: { code },query: { color: colorr } });
   } catch (err) {
-    const resp = err.response?.data;
-    if (resp?.code === 'already in room' || resp?.detail === 'already in room') {
+    if (rawApiError(err) === 'already in room') {
       sessionStorage.setItem('currentRoom', code);
       const colorr = creator_color == "white" ? "black" : "white";
       router.push({
@@ -133,7 +133,7 @@ async function joinRoom(code, creator_color) {
     }
 
     console.error('Błąd dołączania do pokoju', err);
-    alert(resp?.detail || 'Nie udało się dołączyć do pokoju.');
+    alert(apiErrorMessage(err, 'Nie udało się dołączyć do pokoju.'));
   }
 }
 
@@ -153,7 +153,7 @@ async function createRoom() {
     console.log(colorr)
   } catch (err) {
     console.error('Błąd tworzenia pokoju', err);
-    alert('Nie udało się stworzyć pokoju.');
+    alert(apiErrorMessage(err, 'Nie udało się utworzyć pokoju.'));
   }
 }
 async function joinByCode() {
@@ -162,9 +162,14 @@ async function joinByCode() {
     alert('Podaj kod pokoju.');
     return;
   }
-  const { data } = await api.get(`rooms/details/${code}/`);
-  console.log("pobrany kolor"+data.creator_color);
-  joinRoom(code, data.creator_color);
+  try {
+    const { data } = await api.get(`rooms/details/${code}/`);
+    joinRoom(code, data.creator_color);
+  } catch (err) {
+    alert(err.response?.status === 404
+      ? 'Nie ma pokoju o takim kodzie.'
+      : apiErrorMessage(err, 'Nie udało się dołączyć do pokoju.'));
+  }
 }
 
 // Utility: format ISO timestamp

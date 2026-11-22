@@ -5,11 +5,11 @@
       <span class="description">{{ description }}</span>
     </div>
     <ul class="card-details">
-      <li><strong>Difficulty:</strong> Medium</li>
-      <li><strong>Width:</strong> {{ width }}</li>
-      <li><strong>Height</strong> {{ height }}</li>
+      <li><strong>Poziom trudności:</strong> średni</li>
+      <li><strong>Szerokość:</strong> {{ width }}</li>
+      <li><strong>Wysokość:</strong> {{ height }}</li>
     </ul>
-    <button class="play-btn" @click="onPlay">Play</button>
+    <button class="play-btn" @click="onPlay">Graj</button>
   </div>
 </template>
 

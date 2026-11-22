@@ -9,6 +9,7 @@ import FriendsView from './views/FriendsView.vue'
 import HomeView from './views/HomeView.vue'
 import RoomView from './views/RoomView.vue'
 import AuthCallback from './views/AuthCallback.vue'
+import TutorialView from './views/TutorialView.vue'
 
 const routes = [
   { path: '/', name: 'LoginView', component: LoginView },
@@ -18,6 +19,7 @@ const routes = [
   { path: '/profile/:username', name: 'ProfileView', component: ProfileView },
   { path: '/friends', name: 'FriendsView', component: FriendsView },
   { path: '/home', name: 'HomeView', component: HomeView },
+  { path: '/tutorial', name: 'TutorialView', component: TutorialView },
   { path: '/room/:code', name: 'RoomView', component: RoomView },
   { path: '/auth-callback', name: 'AuthCallback', component: AuthCallback },
 ]

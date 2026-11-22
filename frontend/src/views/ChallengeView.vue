@@ -1,6 +1,6 @@
 <template>
   <div class="challenges-view">
-    <h2>Available Challenges</h2>
+    <h2>Dostępne wyzwania</h2>
     <div class="challenges-list">
       <RoomMiniSolo
         v-for="challenge in challenges"

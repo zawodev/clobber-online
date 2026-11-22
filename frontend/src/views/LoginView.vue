@@ -9,7 +9,7 @@
       <input v-model="LoginInfo.password" type="password" required />
 
       <button type="submit">Zaloguj</button>
-      <p>Lub zaloguj sie przez <button class="google-button" @click="redirectToGoogleSSO"><img
+      <p>Lub zaloguj się przez <button class="google-button" @click="redirectToGoogleSSO"><img
             src="@/assets/goggle.png" /></button></p>
     </form>
     <p>Nie masz konta? <router-link to="/register">Zarejestruj się</router-link></p>
@@ -18,6 +18,7 @@
 
 <script>
 import api from '@/api'
+import { apiErrorMessage } from '@/apiErrors'
 export default {
   data() {
     return {
@@ -37,12 +38,7 @@ export default {
           this.$router.push('/home');
         })
         .catch(error => {
-          if (error.response) {
-            const data = error.response.data;
-            if (data.error) {
-              alert(data.error);
-            }
-          }
+          alert(apiErrorMessage(error, 'Błąd połączenia z serwerem.'));
         })
       console.log('Logowanie:', this.LoginInfo.username, this.LoginInfo.password)
     },

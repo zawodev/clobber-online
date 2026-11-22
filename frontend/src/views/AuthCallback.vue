@@ -1,6 +1,6 @@
 <template>
     <div>
-        <p>Authenticating…</p>
+        <p>Logowanie…</p>
     </div>
 </template>
 

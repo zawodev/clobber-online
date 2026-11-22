@@ -16,8 +16,8 @@
             </div>
         </div>
         <div class="chat-input">
-            <input v-model="newMessage" @keyup.enter="sendMessage" placeholder="Type a message..." />
-            <button @click="sendMessage">Send</button>
+            <input v-model="newMessage" @keyup.enter="sendMessage" placeholder="Napisz wiadomość…" />
+            <button @click="sendMessage">Wyślij</button>
         </div>
     </div>
 </template>
@@ -41,7 +41,7 @@ export default {
         const messages = ref([]);
         const newMessage = ref('');
         const myUsername = sessionStorage.getItem('username');
-        const chatTitle = computed(() => props.roomId ? `Room: ${props.roomId}` : 'Global Chat');
+        const chatTitle = computed(() => props.roomId ? `Pokój ${props.roomId}` : 'Czat ogólny');
         //auto animate
         const [messagesRef] = useAutoAnimate()
         function connectGlobal() {

@@ -1,9 +1,9 @@
 <template>
   <div class="friends-view">
-    <h2>Your friend requests</h2>
+    <h2>Zaproszenia do znajomych</h2>
 
     <div v-if="loading" class="loading">
-      Loading...
+      Ładowanie…
     </div>
 
     <div v-else>
@@ -22,8 +22,8 @@
             <small>{{ formatDate(req.created) }}</small>
           </div>
           <div class="actions">
-            <button @click="respond(req.id, 'accept')">Accept</button>
-            <button @click="respond(req.id, 'decline')">Deny</button>
+            <button @click="respond(req.id, 'accept')">Akceptuj</button>
+            <button @click="respond(req.id, 'decline')">Odrzuć</button>
           </div>
         </div>
       </div>
