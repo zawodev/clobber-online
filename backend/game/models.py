@@ -39,6 +39,8 @@ class GameResult(models.Model):
         null=True,
         blank=True
     )
+    # o ile zmieniło się ELO (zwycięzca +elo_delta, przegrany -elo_delta); 0 dla gier z botem
+    elo_delta = models.IntegerField(default=0)
     played_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

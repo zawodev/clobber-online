@@ -1,7 +1,10 @@
 <template>
   <div class="tutorial">
     <h2>Jak grać w Clobber</h2>
-    <p class="step-count">Krok {{ stepIndex + 1 }} z {{ steps.length }}</p>
+    <p class="step-count">
+      Krok {{ stepIndex + 1 }} z {{ steps.length }}
+      | <a href="#" class="skip-link" @click.prevent="finish">Pomiń samouczek</a>
+    </p>
 
     <div class="tutorial-panel">
       <div class="lesson">
@@ -28,13 +31,13 @@
             :style="{ width: `${TILE}px`, height: `${TILE}px` }"
             @click="onCellClick(idx)"
           >
-            <div v-if="cell" class="piece" :class="cell === 'w' ? 'white' : 'black'"></div>
+            <div v-if="cell" class="piece" :class="cell === 'w' ? 'black' : 'white'"></div>
           </div>
         </div>
 
         <div v-if="step.opponent" class="turn">
           <span>Ruch:</span>
-          <span class="current-player-circle" :class="turn === 'w' ? 'white' : 'black'"></span>
+          <span class="current-player-circle" :class="turn === 'w' ? 'black' : 'white'"></span>
         </div>
 
         <p class="status" :class="`status--${status.kind}`">{{ status.text }}</p>
@@ -70,16 +73,17 @@ const TILE = 60
 const OPPONENT_DELAY = 700
 const DIRECTIONS = [[-1, 0], [1, 0], [0, -1], [0, 1]]
 
-// Plansze zapisane jako wiersze: W – biała, B – czarna, . – puste pole.
+// Plansze zapisane jako wiersze: W – bierka gracza, B – bierka komputera, . – puste pole.
+// Gracz ma czarne (tak jak w wyzwaniach i grze z komputerem), komputer białe.
 const steps = [
   {
     title: 'Zbijanie',
     text: [
-      'Clobber to gra dla dwóch osób na planszy w kratkę. Ty grasz białymi, przeciwnik czarnymi.',
+      'Clobber to gra dla dwóch osób na planszy w kratkę. Ty grasz czarnymi, przeciwnik białymi.',
       'Każdy ruch to zbicie. Przesuwasz swoją bierkę na sąsiednie pole, na którym stoi bierka przeciwnika – tamta znika z planszy, a Twoja zajmuje jej miejsce.'
     ],
-    prompt: 'Kliknij białą bierkę, a potem czarną obok niej.',
-    done: 'Gotowe – biała bierka zajęła miejsce czarnej.',
+    prompt: 'Kliknij czarną bierkę, a potem białą obok niej.',
+    done: 'Gotowe – czarna bierka zajęła miejsce białej.',
     board: ['WB'],
     opponent: false
   },
@@ -87,18 +91,18 @@ const steps = [
     title: 'Cztery kierunki',
     text: [
       'Bić można w górę, w dół, w lewo i w prawo, zawsze tylko o jedno pole.',
-      'Gdy zaznaczysz bierkę, wszystkie czarne, które możesz nią zbić, dostaną czerwoną ramkę.'
+      'Gdy zaznaczysz bierkę, wszystkie białe, które możesz nią zbić, dostaną czerwoną ramkę.'
     ],
-    prompt: 'Zaznacz białą bierkę na środku – zobaczysz cztery możliwe zbicia. Wybierz dowolne.',
-    done: 'Dobrze. Każda z czterech czarnych bierek była do zbicia.',
+    prompt: 'Zaznacz czarną bierkę na środku – zobaczysz cztery możliwe zbicia. Wybierz dowolne.',
+    done: 'Dobrze. Każda z czterech białych bierek była do zbicia.',
     board: ['.B.', 'BWB', '.B.'],
     opponent: false
   },
   {
     title: 'Czego nie wolno',
     text: [
-      'Nie można bić po skosie, wchodzić na puste pole ani zbijać własnych bierek. Zostaje tylko czarna bierka stojąca tuż obok – nad, pod albo z boku.',
-      'Na tej planszy białe mają jedno dozwolone zbicie. Poklikaj też w inne pola i zobacz, co się stanie.'
+      'Nie można bić po skosie, wchodzić na puste pole ani zbijać własnych bierek. Zostaje tylko biała bierka stojąca tuż obok – nad, pod albo z boku.',
+      'Na tej planszy czarne mają jedno dozwolone zbicie. Poklikaj też w inne pola i zobacz, co się stanie.'
     ],
     prompt: 'Znajdź jedyne dozwolone zbicie.',
     done: 'Zgadza się – to był jedyny możliwy ruch.',
@@ -109,11 +113,11 @@ const steps = [
     title: 'Ostatni ruch wygrywa',
     text: [
       'Gracze ruszają się na zmianę i nie można pasować. Kto w swojej kolejce nie ma żadnego zbicia, przegrywa – więc wygrywa ten, kto zbije jako ostatni.',
-      'Teraz na Twoje ruchy odpowiada komputer. Jeden z trzech możliwych ruchów białych prowadzi do przegranej – znajdź taki, po którym to czarne zostaną bez ruchu.'
+      'Teraz na Twoje ruchy odpowiada komputer. Jeden z trzech możliwych ruchów czarnych prowadzi do przegranej – znajdź taki, po którym to białe zostaną bez ruchu.'
     ],
-    prompt: 'Twój ruch. Zastanów się, co mogą odpowiedzieć czarne.',
-    win: 'Czarne nie mają już ruchu – wygrana!',
-    lose: 'Czarne wykonały ostatnie zbicie i białe zostały bez ruchu. Kliknij „Od nowa” i spróbuj inaczej.',
+    prompt: 'Twój ruch. Zastanów się, co mogą odpowiedzieć białe.',
+    win: 'Białe nie mają już ruchu – wygrana!',
+    lose: 'Białe wykonały ostatnie zbicie i czarne zostały bez ruchu. Kliknij „Od nowa” i spróbuj inaczej.',
     board: ['WBWB'],
     opponent: true,
     mustWin: true
@@ -126,7 +130,7 @@ const steps = [
     ],
     prompt: 'Zaczynasz. Zagraj do końca partii.',
     win: 'Wygrana! Znasz już wszystkie zasady.',
-    lose: 'Tym razem wygrały czarne. Zagraj jeszcze raz albo zakończ samouczek.',
+    lose: 'Tym razem wygrały białe. Zagraj jeszcze raz albo zakończ samouczek.',
     board: ['WBW', 'BWB', 'WBW'],
     opponent: true,
     mustWin: false
@@ -168,9 +172,9 @@ const status = computed(() => {
   if (result.value === 'lose') {
     return { kind: step.value.mustWin ? 'error' : 'info', text: step.value.lose }
   }
-  if (turn.value === 'b') return { kind: 'info', text: 'Czarne wykonują ruch…' }
+  if (turn.value === 'b') return { kind: 'info', text: 'Białe wykonują ruch…' }
   if (selected.value) {
-    return { kind: 'info', text: 'Kliknij czarną bierkę z czerwoną ramką, żeby ją zbić.' }
+    return { kind: 'info', text: 'Kliknij białą bierkę z czerwoną ramką, żeby ją zbić.' }
   }
   return { kind: 'info', text: step.value.prompt }
 })
@@ -253,7 +257,7 @@ function onCellClick(idx) {
     }
     if (targetsFrom(board.value, r, c).length === 0) {
       selected.value = null
-      feedback.value = 'Ta bierka nie ma obok siebie żadnej czarnej, więc nie może się ruszyć.'
+      feedback.value = 'Ta bierka nie ma obok siebie żadnej białej, więc nie może się ruszyć.'
       return
     }
     selected.value = { r, c }
@@ -262,7 +266,7 @@ function onCellClick(idx) {
   }
 
   if (!sel) {
-    feedback.value = 'Najpierw zaznacz jedną z białych bierek.'
+    feedback.value = 'Najpierw zaznacz jedną z czarnych bierek.'
     return
   }
 
@@ -297,7 +301,7 @@ function playerMove(move) {
   opponentTimer = setTimeout(opponentMove, OPPONENT_DELAY)
 }
 
-// Komputer wybiera ruch, po którym białe mają najmniej odpowiedzi.
+// Komputer wybiera ruch, po którym czarne mają najmniej odpowiedzi.
 function opponentMove() {
   opponentTimer = null
   const scored = allMoves(board.value, 'b').map(move => {
@@ -363,6 +367,10 @@ h2 {
 .step-count {
   margin-top: 0;
   color: #666;
+}
+
+.skip-link {
+  color: #2e7d32;
 }
 
 .tutorial-panel {

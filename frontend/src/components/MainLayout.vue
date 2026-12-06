@@ -1,17 +1,22 @@
 <template>
-  <div class="layout-wrapper" v-auto-animate>
+  <div class="layout-wrapper" :class="{ 'large-ui': settings.largeUi, 'no-anim': !settings.animationsOn }" v-auto-animate>
     <header>
       <nav>
         <router-link :to="bttns ? '/home' : '/'"><img class="logo" src="@/assets/logo.png" /></router-link>
-        <p v-if="bttns">Zalogowano jako {{ username }}</p>
+        <p v-if="bttns">
+          Zalogowano jako
+          <router-link :to="`/profile/${username}`" class="user-link" title="Przejdź do swojego profilu">{{ username }}</router-link>
+        </p>
         <div class="nav-links" v-if="bttns" v-auto-animate>
-          <router-link to="/home" class="link">Graj</router-link>
+          <router-link to="/home" class="link">Strona główna</router-link>
           <router-link to="/friends" class="link">Znajomi</router-link>
           <router-link to="/challenge" class="link">Wyzwania</router-link>
           <router-link to="/tutorial" class="link">Samouczek</router-link>
           <router-link :to="`/profile/${username}`" class="link">Profil</router-link>
+          <router-link to="/settings" class="link">Ustawienia</router-link>
         </div>
       </nav>
+      <GameInviteBanner v-if="bttns" />
     </header>
 
     <main>
@@ -20,25 +25,29 @@
 
     <!-- Chat Icon -->
     <div v-auto-animate>
-      <div class="chat-icon" v-if="bttns" @click="toggleChat">
+      <div class="chat-icon" v-if="bttns && !settings.chatMuted" @click="toggleChat">
         💬
       </div>
 
       <!-- Chat Popup -->
-      <ChatComponent v-if="bttns" :visible="chatOpen" :roomId="currentRoomId" @update:visible="chatOpen = $event" />
+      <ChatComponent v-if="bttns && !settings.chatMuted" :visible="chatOpen" :roomId="currentRoomId" @update:visible="chatOpen = $event" />
     </div>
     <footer>
       <p>FututusDevelopment &copy; 2025</p>
+      <VariantSwitcher />
     </footer>
   </div>
 </template>
 
 <script>
 import ChatComponent from "@/components/Chat.vue";
+import GameInviteBanner from "@/components/GameInviteBanner.vue";
+import VariantSwitcher from "@/components/VariantSwitcher.vue";
+import { settings } from "@/settings";
 
 export default {
   name: 'MainLayout',
-  components: { ChatComponent },
+  components: { ChatComponent, GameInviteBanner, VariantSwitcher },
   props: {
     bttns: Boolean,
   },
@@ -46,6 +55,7 @@ export default {
     return {
       chatOpen: false,
       currentRoomId: null,
+      settings,
     };
   },
   computed: {
@@ -61,8 +71,6 @@ export default {
   },
   methods: {
     toggleChat() {
-      this.token = sessionStorage.getItem("token");
-      this.username = sessionStorage.getItem("username");
       this.chatOpen = !this.chatOpen;
     }
   }
@@ -128,6 +136,22 @@ footer {
 
 .logo {
   max-height: 50px;
+}
+
+.user-link {
+  color: #2e7d32;
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.user-link:hover {
+  color: #1b5e20;
+}
+
+/* CR20: większe elementy */
+.large-ui main,
+.large-ui header {
+  zoom: 1.2;
 }
 
 .chat-icon {
@@ -216,5 +240,15 @@ footer {
 
 .chat-input button:hover {
   background-color: #45a049;
+}
+</style>
+
+<style>
+/* CR20: wyłączone animacje - globalnie wyłączamy przejścia CSS */
+.no-anim *,
+.no-anim *::before,
+.no-anim *::after {
+  transition: none !important;
+  animation: none !important;
 }
 </style>

@@ -1,32 +1,39 @@
 <template>
   <div class="challenges-view">
     <h2>Dostępne wyzwania</h2>
+    <p class="intro">Wyzwanie to gotowe ułożenie bierek, które rozgrywasz z komputerem.</p>
     <div class="challenges-list">
       <RoomMiniSolo
-        v-for="challenge in challenges"
+        v-for="challenge in sorted"
         :key="challenge.id"
         :id="challenge.id"
         :title="challenge.title"
         :description="challenge.description"
         :width="challenge.width"
         :height="challenge.height"
+        :player-color="challenge.player_color"
+        :daily="daily && challenge.id === daily.id"
       />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import api from '@/api'
+import { ref, computed, onMounted } from 'vue'
 import RoomMiniSolo from '@/components/RoomMiniSolo.vue'
+import { loadChallenges, dailyChallenge } from '@/gameActions'
 
 const challenges = ref([])
+// CR25: wyzwanie dnia na samej górze listy
+const daily = computed(() => dailyChallenge(challenges.value))
+const sorted = computed(() => {
+  if (!daily.value) return challenges.value
+  return [daily.value, ...challenges.value.filter(c => c.id !== daily.value.id)]
+})
 
 onMounted(async () => {
   try {
-    const { data } = await api.get('/challenges/')
-    // assume `data` is an array of { id, title, description, width, height, … }
-    challenges.value = data
+    challenges.value = await loadChallenges()
   } catch (err) {
     console.error('Failed to load challenges', err)
   }
@@ -45,5 +52,9 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: 16px;
   justify-content: center;
+}
+
+.intro {
+  color: #555;
 }
 </style>

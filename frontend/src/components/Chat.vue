@@ -35,7 +35,6 @@ export default {
     },
     setup(props, { emit }) {
         const token = sessionStorage.getItem('token');
-        console.log('Token:', token);
         const globalSocket = ref(null);
         const roomSocket = ref(null);
         const messages = ref([]);
@@ -45,14 +44,12 @@ export default {
         //auto animate
         const [messagesRef] = useAutoAnimate()
         function connectGlobal() {
-            const url = `ws://localhost:8000/ws/chat/global/?token=${token}`;
+            const url = `${process.env.VUE_APP_WSGLOBALCHAT}/?token=${token}`;
             globalSocket.value = new WebSocket(url);
             globalSocket.value.onmessage = event => {
                 const data = JSON.parse(event.data);
                 messages.value.push(data);
             };
-            globalSocket.value.onopen = () => console.log('Global chat connected');
-            globalSocket.value.onclose = () => console.log('Global chat disconnected');
         }
 
         function connectRoom(id) {
@@ -61,14 +58,12 @@ export default {
                 roomSocket.value = null;
             }
             if (!id) return;
-            const url = `ws://localhost:8000/ws/chat/room/${id}/?token=${token}`;
+            const url = `${process.env.VUE_APP_WSROOMCHAT}/${id}/?token=${token}`;
             roomSocket.value = new WebSocket(url);
             roomSocket.value.onmessage = event => {
                 const data = JSON.parse(event.data);
                 messages.value.push(data);
             };
-            roomSocket.value.onopen = () => console.log(`Room ${id} chat connected`);
-            roomSocket.value.onclose = () => console.log(`Room ${id} chat disconnected`);
         }
 
         function sendMessage() {

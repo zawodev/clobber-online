@@ -14,7 +14,6 @@ async function handleSSOCallback() {
       withCredentials: true
     });
     const token = data.token;
-    console.log('returned token:', data);
 
     sessionStorage.setItem('token', token);
     api.defaults.headers.common['Authorization'] = `Token ${token}`;

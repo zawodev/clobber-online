@@ -1,21 +1,21 @@
 <template>
-  <div class="challenge-card">
+  <div class="challenge-card" :class="{ daily }">
     <div class="card-header">
+      <span v-if="daily" class="daily-badge">Wyzwanie dnia</span>
       <h3 class="title">{{ title }}</h3>
       <span class="description">{{ description }}</span>
     </div>
     <ul class="card-details">
-      <li><strong>Poziom trudności:</strong> średni</li>
-      <li><strong>Szerokość:</strong> {{ width }}</li>
-      <li><strong>Wysokość:</strong> {{ height }}</li>
+      <li><strong>Grasz:</strong> {{ playerColor === 'white' ? 'białymi' : 'czarnymi' }}</li>
+      <li><strong>Przeciwnik:</strong> komputer (średni)</li>
+      <li><strong>Plansza:</strong> {{ width }}x{{ height }}</li>
     </ul>
-    <button class="play-btn" @click="onPlay">Graj</button>
+    <button class="play-btn" @click="onPlay">Zagraj wyzwanie</button>
   </div>
 </template>
 
 <script>
-import api from '@/api';
-import router from '@/router';
+import { playChallenge } from '@/gameActions';
 
 export default {
   name: 'RoomMiniSolo',
@@ -39,24 +39,19 @@ export default {
     height: {
       type: Number,
       required: true
+    },
+    playerColor: {
+      type: String,
+      default: 'black'
+    },
+    daily: {
+      type: Boolean,
+      default: false
     }
   },
   methods: {
-    async onPlay() {
-      const { data } = await api.post('rooms/create/', {
-        "is_public": false,
-        "width": this.width,
-        "height": this.height,
-        "creator_color": "black",
-        "challenge": this.id
-      });
-      const existing = JSON.parse(localStorage.getItem('createdRooms') || '[]');
-      existing.push(data.code);
-      localStorage.setItem('createdRooms', JSON.stringify(existing));
-      sessionStorage.setItem('currentRoom', data.code);
-      const code = data.code;
-      const colorr = data.creator_color
-      router.push({ name: 'RoomView', params: { code }, query: { color: colorr } });
+    onPlay() {
+      playChallenge({ id: this.id, width: this.width, height: this.height, player_color: this.playerColor });
     }
   }
 }
@@ -82,6 +77,22 @@ export default {
 
 .card-header {
   margin-bottom: 12px;
+}
+
+.challenge-card.daily {
+  border: 2px solid #4caf50;
+  background: #f1f8f1;
+}
+
+.daily-badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 10px;
+  background: #4caf50;
+  color: #fff;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: bold;
 }
 
 .points {

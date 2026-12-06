@@ -12,7 +12,7 @@ export default {
    computed: {
     layoutComponent() {
       const p = this.$route.path.replace(/\/$/, '')
-      if (p === '' || p === '/' || p === '/register' || p === '/auth-callback') {
+      if (p === '' || p === '/' || p === '/register' || p === '/auth-callback' || p.startsWith('/reset-password')) {
         return false // Brak layoutu
       } else {
         return true // Pokaż layout na innych stronach

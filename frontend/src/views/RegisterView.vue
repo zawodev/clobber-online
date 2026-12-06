@@ -1,37 +1,69 @@
 <template>
   <div>
-    <h2>Rejestracja</h2>
-    <form @submit.prevent="submitRegister">
-      <label>Login:</label>
-      <input v-model="userForm.username" type="text" required />
+    <AuthTabs v-if="variant === 'A'" active="register" />
+    <h2 v-else>Zakładanie konta</h2>
 
-      <label>Hasło:</label>
-      <input v-model="userForm.password" type="password" required />
+    <form :class="{ 'with-tabs': variant === 'A' }" @submit.prevent="submitRegister">
+      <label>Login:</label>
+      <input v-model="userForm.username" type="text" autocomplete="username" required />
 
       <label>Email:</label>
-      <input v-model="userForm.email" type="email" required />
+      <input v-model="userForm.email" type="email" autocomplete="email" required />
 
-      <button type="submit">Zarejestruj się</button>
+      <label>Hasło:</label>
+      <PasswordInput v-model="userForm.password" autocomplete="new-password" />
+
+      <!-- CR01: powtórzenie hasła -->
+      <label>Powtórz hasło:</label>
+      <PasswordInput v-model="passwordRepeat" autocomplete="new-password" />
+      <p v-if="passwordsDiffer" class="hint-error">Hasła nie są takie same.</p>
+
+      <div v-if="error" class="error-box">{{ error }}</div>
+
+      <button type="submit" :disabled="passwordsDiffer">Zarejestruj się</button>
     </form>
-    <p>Masz już konto? <router-link to="/">Zaloguj się</router-link></p>
+    <p v-if="variant === 'B'">
+      <router-link to="/">Wróć</router-link>
+      &nbsp;|&nbsp; Masz już konto? <router-link to="/">Zaloguj się</router-link>
+    </p>
   </div>
 </template>
 
 <script>
 import api from "@/api"
 import { apiErrorMessage } from "@/apiErrors"
+import { settings } from '@/settings'
+import AuthTabs from '@/components/AuthTabs.vue'
+import PasswordInput from '@/components/PasswordInput.vue'
+
 export default {
+  components: { AuthTabs, PasswordInput },
   data() {
     return {
       userForm: {
         username: '',
         email: '',
         password: ''
-      }
+      },
+      passwordRepeat: '',
+      error: '',
+    }
+  },
+  computed: {
+    variant() {
+      return settings.variants.auth
+    },
+    passwordsDiffer() {
+      return this.passwordRepeat.length > 0 && this.passwordRepeat !== this.userForm.password
     }
   },
   methods: {
     submitRegister() {
+      this.error = ''
+      if (this.userForm.password !== this.passwordRepeat) {
+        this.error = 'Hasła nie są takie same.'
+        return
+      }
       api.post("/users/register/", this.userForm)
         .then(response => {
           const data = response.data;
@@ -44,13 +76,12 @@ export default {
         })
         .catch(error => {
           if (error.response && error.response.status === 400) {
-            alert(apiErrorMessage(error, "Nieprawidłowe dane rejestracyjne."));
+            this.error = apiErrorMessage(error, "Nieprawidłowe dane rejestracyjne.");
           } else {
-            alert("Błąd połączenia z serwerem.");
+            this.error = "Błąd połączenia z serwerem.";
             console.error(error);
           }
         });
-      console.log('Rejestracja:', this.userForm.username, this.userForm.password, this.userForm.email)
     }
   }
 }
@@ -64,6 +95,11 @@ form {
   width: 300px;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+form.with-tabs {
+  margin-top: 0;
+  border-radius: 0 0 8px 8px;
 }
 
 h2 {
@@ -102,9 +138,32 @@ button:hover {
   background-color: #2980b9;
 }
 
+button:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+
 p {
   text-align: center;
   margin-top: 15px;
+}
+
+.hint-error {
+  margin: 4px 0 0;
+  color: #c62828;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.error-box {
+  margin-top: 12px;
+  padding: 10px;
+  background: #fdecea;
+  border: 1px solid #f28482;
+  border-radius: 4px;
+  color: #c62828;
+  font-size: 0.9rem;
+  text-align: left;
 }
 
 a {

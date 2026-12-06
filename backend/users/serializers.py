@@ -40,7 +40,7 @@ class FriendSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('username', 'avatar')
+        fields = ('username', 'avatar', 'elo')
 
     def get_avatar(self, obj):
         request = self.context.get('request')

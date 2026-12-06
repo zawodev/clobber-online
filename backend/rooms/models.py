@@ -29,6 +29,21 @@ class Room(models.Model):
         on_delete=models.SET_NULL
     )
     vs_ai = models.BooleanField(default=False)
+    # poziom bota: easy (losowe ruchy), medium, hard
+    ai_level = models.CharField(
+        max_length=6,
+        choices=[('easy', 'easy'), ('medium', 'medium'), ('hard', 'hard')],
+        default='easy'
+    )
+    # pokój utworzony przez "Gra rankingowa" (szybkie dobieranie przeciwnika)
+    ranked = models.BooleanField(default=False)
+    # znajomy zaproszony do tej partii
+    invited_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True, blank=True,
+        on_delete=models.SET_NULL,
+        related_name='game_invites'
+    )
     is_public = models.BooleanField(default=True)
     width = models.PositiveIntegerField(default=8)
     height = models.PositiveIntegerField(default=8)

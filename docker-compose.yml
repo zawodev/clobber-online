@@ -6,7 +6,7 @@ services:
         SECRET_KEY: ${SECRET_KEY}
         FRONTEND_URL: http://${PUBLIC_IP}
     #image: zawodev/clobber-online-backend:latest
-    command: daphne -b 0.0.0.0 -p 8000 backend.asgi:application
+    command: sh -c "python manage.py migrate --noinput && daphne -b 0.0.0.0 -p 8000 backend.asgi:application"
     volumes: 
       - ./backend:/app:z
       - media_volume:/app/media

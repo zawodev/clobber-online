@@ -2,6 +2,9 @@
 // zanim trafią do użytkownika.
 const TRANSLATIONS = {
   'bad credentials': 'Nieprawidłowy login lub hasło.',
+  'no such account': 'Nie ma konta o takim loginie ani adresie e-mail.',
+  'wrong password': 'Nieprawidłowe hasło.',
+  'username required': 'Podaj nową nazwę użytkownika.',
   'username or email already exists': 'Ta nazwa użytkownika lub adres e-mail jest już zajęty.',
   'username already taken': 'Ta nazwa użytkownika jest już zajęta.',
   'email already registered': 'Ten adres e-mail jest już zarejestrowany.',

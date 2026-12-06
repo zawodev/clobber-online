@@ -7,7 +7,7 @@ class GameResultSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = GameResult
-        fields = ('id', 'winner', 'loser', 'played_at')
+        fields = ('id', 'winner', 'loser', 'elo_delta', 'played_at')
 
     def get_winner(self, obj):
         return obj.winner.username if obj.winner else None

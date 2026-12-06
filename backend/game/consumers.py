@@ -1,3 +1,4 @@
+import asyncio
 import random
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
@@ -7,6 +8,8 @@ from rooms.models import Room
 from django.utils import timezone
 
 User = get_user_model()
+
+AI_DELAY_SECONDS = 0.8
 
 class GameConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
@@ -32,8 +35,17 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 await self.group_send_state(
                     last_move={'player': user.username, 'from': frm, 'to': to}
                 )
+                if moved == 'ai_turn':
+                    # osobne zadanie, żeby stan po ruchu gracza dotarł do niego od razu
+                    asyncio.create_task(self._ai_turn())
             else:
                 await self.group_send_state()  # nie nadpisujemy last_move przy invalid move (niby można? idk)
+
+    async def _ai_turn(self):
+        # bot "myśli" chwilę, żeby gracz zdążył zobaczyć swój ruch i ruch bota osobno
+        await asyncio.sleep(AI_DELAY_SECONDS)
+        ai_move = await database_sync_to_async(self._do_ai_move)()
+        await self.group_send_state(last_move=ai_move)
 
     def _init_game(self, user):
         room = Room.objects.get(code=self.code)
@@ -102,11 +114,16 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         game.board = board
         game.save()
 
-        # jeśli AI
+        # jeśli AI: ruch bota wykona się po krótkim opóźnieniu (patrz receive_json)
         if room.vs_ai:
-            # od razu ruch AI i exit
-            self._do_ai_move(game, room)
-            return True
+            ai_color = self._ai_color(room)
+            if not self._all_moves(board, ai_color, room):
+                # bot nie ma ruchu -> gracz wygrywa
+                self._finish_vs_ai(game, room, player_won=True)
+                return True
+            game.current = None  # tura bota
+            game.save()
+            return 'ai_turn'
     
         # PvP: zmiana tury
         players   = list(room.players.all())
@@ -119,13 +136,16 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             game.winner  = user
             game.current = None
     
-            # aktualizacja statystyk
+            # aktualizacja statystyk i ELO (tylko partie z ludźmi zmieniają ELO)
             loser = next_user
+            delta = self._elo_delta(user, loser)
             user.wins    += 1
+            user.elo     += delta
             loser.losses += 1
+            loser.elo    -= delta
             user.save()
             loser.save()
-            GameResult.objects.create(game=game, winner=user, loser=loser)
+            GameResult.objects.create(game=game, winner=user, loser=loser, elo_delta=delta)
     
         game.save()
         
@@ -150,52 +170,92 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                                 return True
         return False
 
-    def _do_ai_move(self, game, room):
-        board    = game.board
-        ai_color = 'w' if room.creator_color == 'black' else 'b'
-        moves    = []
-        # zbieramy wszystkie ruchy AI
+    @staticmethod
+    def _elo_delta(winner, loser, k=32):
+        expected = 1 / (1 + 10 ** ((loser.elo - winner.elo) / 400))
+        return max(1, round(k * (1 - expected)))
+
+    @staticmethod
+    def _ai_color(room):
+        return 'w' if room.creator_color == 'black' else 'b'
+
+    @staticmethod
+    def _all_moves(board, color, room):
+        moves = []
         for r in range(room.height):
             for c in range(room.width):
-                if board[r][c] == ai_color:
-                    for dr, dc in [(1,0),(-1,0),(0,1),(0,-1)]:
+                if board[r][c] == color:
+                    for dr, dc in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
                         rr, cc = r+dr, c+dc
                         if 0 <= rr < room.height and 0 <= cc < room.width:
-                            if board[rr][cc] not in ('_', ai_color):
-                                moves.append(((r,c),(rr,cc)))
-        
-        print(moves)
-        print(game.board)
-        
+                            if board[rr][cc] not in ('_', color):
+                                moves.append(((r, c), (rr, cc)))
+        return moves
+
+    def _choose_ai_move(self, board, room, ai_color, moves):
+        level = room.ai_level
+        # łatwy: losowo; średni: co drugi ruch losowo; trudny: zawsze "najlepszy" ruch
+        if level == 'easy' or (level == 'medium' and random.random() < 0.5):
+            return random.choice(moves)
+        player_color = 'b' if ai_color == 'w' else 'w'
+
+        def score(move):
+            frm, to = move
+            copy = [row[:] for row in board]
+            copy[to[0]][to[1]] = ai_color
+            copy[frm[0]][frm[1]] = '_'
+            # jak najmniej ruchów dla gracza, jak najwięcej dla bota
+            return (len(self._all_moves(copy, player_color, room)),
+                    -len(self._all_moves(copy, ai_color, room)))
+
+        best = min(score(m) for m in moves)
+        return random.choice([m for m in moves if score(m) == best])
+
+    def _finish_vs_ai(self, game, room, player_won):
+        host = room.host
+        game.status = 'finished'
+        game.current = None
+        if player_won:
+            game.winner = host
+            host.wins += 1
+            GameResult.objects.create(game=game, winner=host, loser=None)
+        else:
+            game.winner = None  # brak usera, AI nie jest modelem User
+            host.losses += 1
+            GameResult.objects.create(game=game, winner=None, loser=host)
+        host.save()
+        game.save()
+
+    def _do_ai_move(self):
+        room = Room.objects.get(code=self.code)
+        game = Game.objects.get(room=room)
+        if game.status != 'playing' or game.current is not None:
+            return None
+        board    = game.board
+        ai_color = self._ai_color(room)
+        moves    = self._all_moves(board, ai_color, room)
+
         if not moves:
             # AI nie ma ruchu → host wygrał
-            game.status = 'finished'
-            game.winner = room.host
-            game.current = None
-            GameResult.objects.create(game=game, winner=room.host, loser=None)
-            game.save()
-            return
-    
-        # wybieramy losowy ruch AI
-        frm, to = random.choice(moves)
+            self._finish_vs_ai(game, room, player_won=True)
+            return None
+
+        frm, to = self._choose_ai_move(board, room, ai_color, moves)
         board[to[0]][to[1]] = ai_color
         board[frm[0]][frm[1]] = '_'
-    
+        game.board = board
+        last_move = {'player': 'Clobber-bot', 'from': frm, 'to': to}
+
         # teraz sprawdźmy, czy host ma jeszcze ruchy
         if not self._has_any_move(board, room.host, room):
             # host nie ma ruchu → AI wygrywa
-            game.board   = board
-            game.status  = 'finished'
-            game.winner  = None  # brak usera, AI nie jest modelem User
-            game.current = None
-            GameResult.objects.create(game=game, winner=None, loser=room.host)
-            game.save()
-            return
-    
+            self._finish_vs_ai(game, room, player_won=False)
+            return last_move
+
         # normalny ciąg: oddajemy turę hostowi
-        game.board   = board
         game.current = room.host
         game.save()
+        return last_move
 
     async def group_send_state(self, last_move=None):
         data = await database_sync_to_async(self._get_state_data)(last_move)
@@ -210,13 +270,26 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             for row in game.board
         ]
 
+        bot_color = 'white' if room.creator_color == 'black' else 'black'
         if game.current:
             if game.current == room.host:
                 current_color = room.creator_color
             else:
-                current_color = 'white' if room.creator_color == 'black' else 'black'
+                current_color = bot_color
+        elif room.vs_ai and game.status == 'playing':
+            current_color = bot_color  # bot "myśli"
         else:
             current_color = None
+
+        # zmiana ELO po zakończonej partii z człowiekiem
+        elo_change = None
+        if game.status == 'finished' and not room.vs_ai:
+            result = game.results.order_by('-played_at').first()
+            if result and result.winner and result.loser:
+                elo_change = {
+                    result.winner.username: result.elo_delta,
+                    result.loser.username: -result.elo_delta,
+                }
 
         return {
             #'current': game.current.username if game.current else None,
@@ -225,6 +298,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             'last_move': last_move,
             'winner': game.winner.username if game.winner else None,
             'board': mapped,
+            'elo_change': elo_change,
         }
 
     async def game_state(self, event):
@@ -235,6 +309,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             'last_move': event['last_move'],
             'winner': event.get('winner'),
             'board': event['board'],
+            'elo_change': event.get('elo_change'),
         }
         await self.send_json(resp)
 
